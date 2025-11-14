@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robust Audio Player</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1f2937; /* Dark Gray Background */
+        }
+        /* Custom spinner for loading state */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.2);
+            border-top: 4px solid #3b82f6; /* Blue spinner */
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+        .loading .spinner {
+            display: block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="player-card" class="bg-gray-800 p-6 sm:p-8 rounded-xl shadow-2xl w-full max-w-sm text-white transition-all duration-300">
+        <h1 class="text-2xl font-bold mb-4 text-blue-400">Audio Playback Tester</h1>
+
+        <div class="mb-4 p-4 rounded-lg bg-gray-700">
+            <p class="text-sm font-semibold mb-1 text-gray-400">File:</p>
+            <p id="filename-display" class="text-lg font-medium truncate">untitled%2520folder/%20Cyrenes%20TruE.mp3</p>
+        </div>
+
+        <div id="status-container" class="mb-6 p-3 rounded-lg flex items-center justify-between h-14 bg-gray-900 border border-gray-700">
+            <p id="status-message" class="font-medium text-sm text-gray-300">Initializing...</p>
+            <div id="loading-indicator" class="spinner"></div>
+        </div>
+
+        <button id="play-pause-btn" 
+                class="w-full py-4 text-xl font-bold rounded-xl transition-all duration-200 
+                       bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/50 
+                       flex items-center justify-center space-x-2 disabled:opacity-50"
+                disabled>
+            <svg id="icon-play" class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path>
+            </svg>
+            <svg id="icon-pause" class="w-6 h-6 hidden" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zm-2 5a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clip-rule="evenodd"></path>
+            </svg>
+            <span id="button-text">Load Audio</span>
+        </button>
+
+        <p id="error-message" class="mt-4 text-red-400 text-sm hidden p-2 bg-red-900/30 rounded-lg"></p>
+    </div>
+
+    <script>
+        // --- Firebase Globals (Required but not used for static audio) ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        // The __initial_auth_token is not needed for a simple audio player, but kept for context.
+        // --- END Globals ---
+        
+        // FIX: Removed the "uploaded:" prefix to ensure the file path is recognized correctly.
+        const AUDIO_SOURCE_URL = "untitled%2520folder/%20Cyrenes%20TruE.mp3"; 
+
+        const statusMessage = document.getElementById('status-message');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const buttonText = document.getElementById('button-text');
+        const iconPlay = document.getElementById('icon-play');
+        const iconPause = document.getElementById('icon-pause');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const playerCard = document.getElementById('player-card');
+        const errorMessage = document.getElementById('error-message');
+
+        let audio = null;
+        let isReady = false;
+
+        // Utility function to set UI state
+        function setStatus(text, type = 'info') {
+            statusMessage.textContent = text;
+            playerCard.classList.remove('loading');
+            errorMessage.classList.add('hidden');
+            
+            // Set colors based on status type
+            statusMessage.classList.remove('text-gray-300', 'text-green-400', 'text-red-400', 'text-yellow-400');
+            if (type === 'info') statusMessage.classList.add('text-gray-300');
+            else if (type === 'success') statusMessage.classList.add('text-green-400');
+            else if (type === 'error') statusMessage.classList.add('text-red-400');
+            else if (type === 'warning') statusMessage.classList.add('text-yellow-400');
+        }
+
+        function setLoading(isLoading) {
+            if (isLoading) {
+                playerCard.classList.add('loading');
+                loadingIndicator.style.display = 'block';
+                playPauseBtn.disabled = true;
+            } else {
+                playerCard.classList.remove('loading');
+                loadingIndicator.style.display = 'none';
+                playPauseBtn.disabled = !isReady;
+            }
+        }
+
+        function updateButton(isPlaying) {
+            if (isPlaying) {
+                buttonText.textContent = 'Pause';
+                iconPlay.classList.add('hidden');
+                iconPause.classList.remove('hidden');
+                playPauseBtn.classList.replace('bg-blue-600', 'bg-red-600');
+                playPauseBtn.classList.replace('shadow-blue-500/50', 'shadow-red-500/50');
+            } else {
+                buttonText.textContent = 'Play';
+                iconPlay.classList.remove('hidden');
+                iconPause.classList.add('hidden');
+                playPauseBtn.classList.replace('bg-red-600', 'bg-blue-600');
+                playPauseBtn.classList.replace('shadow-red-500/50', 'shadow-blue-500/50');
+            }
+        }
+
+        function setupAudioPlayer() {
+            try {
+                setLoading(true);
+                setStatus("Creating audio element...");
+                
+                audio = new Audio(AUDIO_SOURCE_URL);
+                audio.preload = 'auto'; // Attempt to start loading immediately
+                
+                // --- Event Listeners ---
+                
+                // Fired when enough data is available to play
+                audio.addEventListener('canplaythrough', () => {
+                    if (!isReady) {
+                        isReady = true;
+                        setLoading(false);
+                        setStatus("Ready to play.", 'success');
+                        updateButton(false);
+                        playPauseBtn.disabled = false;
+                        buttonText.textContent = 'Play';
+                    }
+                });
+
+                // Fired when the audio starts or resumes playing
+                audio.addEventListener('play', () => {
+                    setStatus("Playing...", 'info');
+                    updateButton(true);
+                });
+
+                // Fired when the audio is paused
+                audio.addEventListener('pause', () => {
+                    setStatus("Paused.", 'warning');
+                    updateButton(false);
+                });
+                
+                // Fired when playback ends
+                audio.addEventListener('ended', () => {
+                    setStatus("Playback finished.", 'warning');
+                    updateButton(false);
+                });
+
+                // Fired if the resource is not available or an error occurred
+                audio.addEventListener('error', (e) => {
+                    setLoading(false);
+                    isReady = false;
+                    playPauseBtn.disabled = true;
+                    
+                    const err = audio.error;
+                    let msg = "Unknown audio error.";
+                    if (err) {
+                        if (err.code === err.MEDIA_ERR_NETWORK) {
+                            msg = "Error: Network issue during download.";
+                        } else if (err.code === err.MEDIA_ERR_DECODE) {
+                            msg = "Error: Audio file is corrupted or unsupported format.";
+                        } else if (err.code === err.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+                            msg = "Error: Audio source not supported or not found.";
+                        } else {
+                            msg = `Error code ${err.code}: Playback failed.`;
+                        }
+                    }
+
+                    setStatus(msg, 'error');
+                    errorMessage.textContent = `Details: ${msg}. Check file format/path. (Attempted path: "${AUDIO_SOURCE_URL}")`;
+                    errorMessage.classList.remove('hidden');
+                    console.error("Audio Playback Error:", e);
+                });
+                
+                setStatus("Loading file data...", 'info');
+                
+            } catch (error) {
+                setLoading(false);
+                setStatus("Critical setup error.", 'error');
+                errorMessage.textContent = `Initialization failed: ${error.message}`;
+                errorMessage.classList.remove('hidden');
+                console.error("Setup Error:", error);
+            }
+        }
+
+        async function togglePlayback() {
+            if (!isReady) {
+                setStatus("Still loading or encountered an error. Cannot play yet.", 'warning');
+                return;
+            }
+
+            // Check if audio is currently paused or ended
+            if (audio.paused || audio.ended) {
+                try {
+                    // Attempt to play the audio
+                    setLoading(true);
+                    setStatus("Attempting to play...");
+                    
+                    // The .play() method returns a Promise, which is required
+                    // to handle browsers restricting autoplay (like Chrome/Safari)
+                    await audio.play(); 
+                    
+                    // If play succeeds, the 'play' event listener will update the status/button
+                    // But we can stop the loading indicator here if the promise resolves
+                    setLoading(false);
+
+                } catch (error) {
+                    setLoading(false);
+                    setStatus("Playback Blocked/Failed.", 'error');
+                    errorMessage.textContent = `Playback failed: ${error.name}. Browsers often require a user gesture (like a click) to start audio. Try clicking again.`;
+                    errorMessage.classList.remove('hidden');
+                    console.error("Play Promise Rejection:", error);
+                    // Manually ensure the UI reflects paused state after failure
+                    updateButton(false);
+                }
+            } else {
+                // If audio is playing, pause it
+                audio.pause();
+                // The 'pause' event listener will update the status/button
+            }
+        }
+
+        playPauseBtn.addEventListener('click', togglePlayback);
+
+        // Start initialization when the window loads
+        window.onload = setupAudioPlayer;
+
+        // Cleanup function for when the app is closed (good practice)
+        window.addEventListener('beforeunload', () => {
+            if (audio) {
+                audio.pause();
+                audio.src = '';
+            }
+        });
+    </script>
+
+</body>
+</html>

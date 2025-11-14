@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Private — For him ❤️ (Cyrene palette)</title>
+
+  <style>
+    :root{
+      /* Cyrene-inspired cool palette */
+      --bg-1: #060417; /* deep indigo */
+      --bg-2: #0b0820; /* near-black violet */
+      --card-grad: linear-gradient(135deg, rgba(15,9,35,0.88) 0%, rgba(12,8,28,0.72) 100%);
+      --accent-a: #7fb7ff; /* icy cyan-blue */
+      --accent-b: #9b7bff; /* lavender */
+      --accent-c: #6bf0d6; /* teal pop */
+      --muted: #9fb1c8;
+      --glass: rgba(255,255,255,0.04);
+      --radius: 16px;
+      --pad: 18px;
+      --font-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      --surface: #e8f0ff;
+      color-surface: var(--surface);
+      color: var(--surface);
+    }
+
+    html,body{height:100%;margin:0;font-family:var(--font-sans);background:
+      radial-gradient(800px 400px at 12% 12%, rgba(123,95,255,0.06), transparent),
+      linear-gradient(120deg,var(--bg-1), var(--bg-2));color:var(--color-surface);-webkit-font-smoothing:antialiased;}
+
+    /* ----------------- Lock screen ----------------- */
+    #lock-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9999;background:linear-gradient(180deg, rgba(2,2,10,0.6), rgba(0,0,0,0.75));}
+
+    .lock-card{
+      width:360px;max-width:92%;background:linear-gradient(135deg, rgba(255,255,255,0.02), rgba(255,255,255,0.015));border-radius:18px;padding:20px;backdrop-filter: blur(8px) saturate(120%);box-shadow:0 12px 40px rgba(3,6,20,0.8);text-align:center;position:relative;overflow:visible;border:1px solid rgba(255,255,255,0.04);
+      transition: transform .28s ease, box-shadow .28s ease;
+    }
+
+    .lock-card.shake{animation:shake .5s;}
+    @keyframes shake{0%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}100%{transform:translateX(0)}}
+
+    .lock-image-wrap{width:120px;height:120px;border-radius:999px;margin:-70px auto 10px;overflow:hidden;border:6px solid rgba(255,255,255,0.03);box-shadow:0 8px 30px rgba(155,123,255,0.15);}
+    .lock-image-wrap img{width:100%;height:100%;object-fit:cover;display:block}
+
+    .lock-icon{position:absolute;left:18px;top:18px;width:28px;height:28px;opacity:0.9}
+
+    h2.lock-title{margin:8px 0 6px;font-size:18px}
+    p.lock-sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+
+    .pw-input{display:flex;gap:8px;align-items:center}
+    .pw-input input{flex:1;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.04);background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.06));color:var(--surface);outline:none;font-size:15px}
+    .pw-input button{padding:12px 14px;border-radius:12px;border:0;background:linear-gradient(90deg,var(--accent-a),var(--accent-b));color:#071022;font-weight:800;cursor:pointer}
+
+    .pw-hint{margin-top:8px;font-size:13px;color:#ffb3d1;min-height:18px}
+
+    /* small decorative animated gradient behind card */
+    .bg-blob{position:absolute;inset:-40%;z-index:-1;filter:blur(60px);opacity:0.9;pointer-events:none;background:radial-gradient(closest-side, rgba(123,95,255,0.18), rgba(123,95,255,0.06) 40%, transparent 60%);transform:translateY(-20px);}
+
+    /* ----------------- Page content (initially hidden) ----------------- */
+    #page-content{opacity:0;pointer-events:none;transition:opacity .6s ease;min-height:100vh}
+    #page-content.unlocked{opacity:1;pointer-events:auto}
+
+    /* ----------------- Re-used site styles (compact) ----------------- */
+    .container{max-width:1100px;margin:32px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .brand h1{margin:0;font-size:clamp(18px,2.8vw,30px);letter-spacing:-0.01em}
+
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:20px;align-items:start}
+    @media (max-width:980px){ .grid{grid-template-columns:1fr} }
+
+    .card{background:var(--card-grad);border-radius:var(--radius);padding:var(--pad);box-shadow:0 12px 40px rgba(2,6,23,0.6);overflow:hidden}
+    .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+    .tile{position:relative;border-radius:12px;overflow:hidden;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));min-height:160px;cursor:pointer;transition:transform 300ms ease, box-shadow 300ms ease}
+    .tile img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 500ms ease, filter 300ms}
+    .tile:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(2,6,23,0.55)}
+    .tile .tag{position:absolute;left:12px;bottom:12px;background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(0,0,0,0.18));padding:8px 12px;border-radius:999px;color:var(--muted);font-weight:600;font-size:13px}
+
+    .love{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:26px;border-radius:var(--radius);background:
+      linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.06));box-shadow:0 12px 40px rgba(2,6,23,0.6)}
+    .title{font-size:clamp(20px,3.8vw,36px);font-weight:800;line-height:1;margin:6px 0}
+    .subtitle{color:var(--muted);font-size:14px;margin:0}
+
+    .heart-wrap{width:170px;height:170px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 16px 30px rgba(123,95,255,0.14))}
+    svg.heart{width:140px;height:140px;cursor:pointer;transform-origin:center center;animation:pump 1200ms ease-in-out infinite}
+    svg.heart:hover{transform:scale(1.08)}
+    @keyframes pump{0%{transform:scale(1)}25%{transform:scale(1.08)}40%{transform:scale(0.98)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+
+    .typing{font-family:ui-monospace, SFMono-Regular, Menlo, monospace;background:linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));padding:12px;border-radius:12px;color:var(--accent-a);min-height:44px;display:flex;align-items:center;justify-content:center}
+
+    .controls{display:flex;gap:10px;align-items:center;width:100%;margin-top:4px}
+    .btn{background:linear-gradient(90deg,var(--accent-a),var(--accent-b));border:0;padding:10px 14px;border-radius:12px;color:#071022;font-weight:800;cursor:pointer;letter-spacing:0.02em}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--color-surface);font-weight:700}
+
+    .progress-wrap{flex:1;display:flex;flex-direction:column;gap:8px}
+    .time-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);align-items:center}
+    progress#audioProgress{ -webkit-appearance:none; appearance:none; width:100%; height:12px; border-radius:999px; overflow:hidden; background:transparent; }
+    progress#audioProgress::-webkit-progress-bar{ background:rgba(255,255,255,0.03); border-radius:999px; }
+    progress#audioProgress::-webkit-progress-value{ border-radius:999px; background: linear-gradient(90deg,var(--accent-a), var(--accent-b), var(--accent-c)); box-shadow:0 6px 18px rgba(0,0,0,0.35); }
+    progress#audioProgress::-moz-progress-bar{ border-radius:999px; background: linear-gradient(90deg,var(--accent-a), var(--accent-b), var(--accent-c)); box-shadow:0 6px 18px rgba(0,0,0,0.35); }
+
+    .sparkles{position:absolute;right:-40px;top:-40px;opacity:0.08;filter:blur(10px);transform:rotate(12deg)}
+    .footer{color:var(--muted);font-size:13px;margin-top:20px;text-align:center}
+
+    @media (max-width:520px){
+      .heart-wrap{width:120px;height:120px}
+      .grid{gap:14px}
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- LOCK SCREEN -->
+  <div id="lock-screen" aria-hidden="false">
+    <div class="bg-blob" aria-hidden="true"></div>
+    <div class="lock-card" id="lockCard">
+      <svg class="lock-icon" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M6 10v6a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6" stroke="url(#g)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="10" width="10" height="6" rx="1" stroke="url(#g)" stroke-width="1.6"/></svg>
+
+      <div class="lock-image-wrap" aria-hidden="false">
+        <img src="untitled folder/Screenshot 2025-11-15 at 00.08.14.png" alt="Photo" id="lockImage">
+      </div>
+
+      <h2 class="lock-title">Private message</h2>
+      <p class="lock-sub">This page is password protected. Enter the unlock code.</p>
+
+      <div class="pw-input">
+        <input id="pw" type="password" placeholder="Password" aria-label="Password" />
+        <button id="unlockBtn">Unlock</button>
+      </div>
+      <div class="pw-hint" id="pwHint"></div>
+    </div>
+  </div>
+
+  <!-- MAIN PAGE (hidden until unlocked) -->
+  <div id="page-content" aria-hidden="true">
+    <div class="container">
+      <header>
+        <div class="brand">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <defs>
+              <linearGradient id="g1" x1="0" x2="1">
+                <stop offset="0" stop-color="#9b7bff" />
+                <stop offset="1" stop-color="#7fb7ff" />
+              </linearGradient>
+            </defs>
+            <rect width="24" height="24" rx="6" fill="rgba(255,255,255,0.02)"/>
+            <path d="M12 21s-7-4.35-9.11-6.35C-0.44 12.8 1.2 6.9 6.13 6.13 8.08 5.78 9.51 7 12 9c2.49-2 3.92-3.22 5.86-2.87 4.93.77 6.57 6.66 3.24 8.52C19 16.65 12 21 12 21z" fill="url(#g1)"/>
+          </svg>
+          <div>
+            <h1>For the boy I adore~</h1>
+          </div>
+        </div>
+      </header>
+
+      <main class="grid">
+        <section class="card">
+          <div class="gallery" id="gallery">
+            <div class="tile" data-idx="0">
+              <img id="img1" src="untitled folder/20240831_211508.jpg" alt="1" onerror="this.src='https://placehold.co/600x400/0b1726/e6f0fb?text=Photo+1'">
+              <div class="tag">Please let me kiss the tummy</div>
+            </div>
+            <div class="tile" data-idx="1">
+              <img id="img2" src="untitled folder/20250116_142517.jpg" alt="2" onerror="this.src='https://placehold.co/600x400/0b1726/e6f0fb?text=Photo+2'">
+              <div class="tag">I NEED to kiss you so bad</div>
+            </div>
+            <div class="tile" data-idx="2">
+              <img id="img3" src="untitled folder/Screenshot_20250204_100642_Camera.jpg" alt="3" onerror="this.src='https://placehold.co/600x400/0b1726/e6f0fb?text=Photo+3'">
+              <div class="tag">Please sit on my face</div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="card love" aria-live="polite">
+          <div class="heart-wrap" title="Tap the heart">
+            <svg class="heart" viewBox="0 0 120 110" xmlns="http://www.w3.org/2000/svg" role="img" aria-hidden>
+              <defs>
+                <linearGradient id="heartGrad" x1="0" x2="1">
+                  <stop offset="0" stop-color="#ff8fa8"/>
+                  <stop offset="0.5" stop-color="#ff4f6e"/>
+                  <stop offset="1" stop-color="#b36bff"/>
+                </linearGradient>
+                <filter id="glow2" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="8" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+
+              <path d="M60 102
+                       C 20 72, 4 52, 4 32
+                       C 4 14, 18 2, 34 2
+                       C 46 2, 55 10, 60 18
+                       C 65 10, 74 2, 86 2
+                       C 102 2, 116 14, 116 32
+                       C 116 52, 100 72, 60 102z"
+                    fill="url(#heartGrad)" filter="url(#glow2)"/>
+
+              <path d="M40 20c-6-4-12-3-15-1-4 3-2 9 4 15 6 6 15 10 23 15
+                        8-5 17-9 23-15 6-6 8-12 4-15-3-2-9-3-15 1-6 4-11 9-12 10-1-1-6-6-12-10z"
+                    opacity="0.12" fill="#fff"/>
+            </svg>
+          </div>
+
+          <div>
+            <div class="title">A small message for him</div>
+          </div>
+
+          <div style="width:100%;display:flex;flex-direction:column;align-items:stretch;margin-top:6px">
+            <div class="controls">
+              <button class="btn" id="playBtn" aria-pressed="false">Play</button>
+              <div class="progress-wrap">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div style="width:100%" aria-hidden>
+                    <progress id="audioProgress" value="0" max="100"></progress>
+                  </div>
+                </div>
+                <div class="time-row">
+                  <div id="curTime">0:00</div>
+                  <div id="durTime">0:00</div>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+              <button class="btn ghost" id="surpriseBtn">Surprise</button>
+              <button class="btn ghost" onclick="toggleHearts()">Toggle hearts</button>
+            </div>
+          </div>
+
+          <svg class="sparkles" width="220" height="220" viewBox="0 0 200 200" fill="none" aria-hidden>
+            <defs>
+              <linearGradient id="s1" x1="0" x2="1"><stop offset="0" stop-color="#ffd166"/><stop offset="1" stop-color="#b39cff"/></linearGradient>
+            </defs>
+            <circle cx="40" cy="30" r="6" fill="url(#s1)"/>
+            <circle cx="160" cy="20" r="4" fill="#6bf0d6"/>
+            <circle cx="140" cy="140" r="8" fill="#ff9aa8"/>
+          </svg>
+        </aside>
+      </main>
+    </div>
+
+    <div id="modal" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9999;visibility:hidden;opacity:0;transition:all 220ms;">
+      <div style="background:linear-gradient(180deg,#071026,#0b1726);padding:18px;border-radius:14px;box-shadow:0 24px 80px rgba(2,6,23,0.8);width:92%;max-width:520px;color:var(--color-surface)">
+        <button style="float:right;background:transparent;border:0;color:var(--muted);font-size:20px" onclick="closeModal()">✕</button>
+        <h3 id="modalTitle" style="margin-top:4px">A message for you</h3>
+        <div id="modalTyping" style="margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:linear-gradient(90deg,rgba(255,255,255,0.02),transparent);padding:12px;border-radius:10px;color:var(--muted)"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px">
+          <button class="btn ghost" onclick="copyMessage()">Copy</button>
+          <button class="btn" onclick="closeModal()">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden YouTube player container -->
+    <div id="ytPlayerWrap" style="width:0;height:0;overflow:hidden;position:absolute;left:-9999px;top:-9999px">
+      <div id="ytPlayer"></div>
+    </div>
+
+    <!-- Local audio fallback -->
+    <audio id="localAudio" src="Cyrenes TruE.mp3" preload="auto" style="display:none"></audio>
+
+  </div>
+
+  <!-- YouTube IFrame API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <script>
+    // ---------- LOCK logic ----------
+    const REAL_PASSWORD = 'Basil'; // change this to your real password
+    const lockScreen = document.getElementById('lock-screen');
+    const lockCard = document.getElementById('lockCard');
+    const pwInput = document.getElementById('pw');
+    const unlockBtn = document.getElementById('unlockBtn');
+    const pwHint = document.getElementById('pwHint');
+    const pageContent = document.getElementById('page-content');
+
+    // remember unlock in session so refresh doesn't force again
+    if (sessionStorage.getItem('unlocked') === '1') revealPage();
+
+    unlockBtn.addEventListener('click', tryUnlock);
+    pwInput.addEventListener('keydown', (e)=>{ if (e.key === 'Enter') tryUnlock(); });
+
+    function tryUnlock(){
+      const val = pwInput.value || '';
+      if (!val) { showHint('Enter the code'); return; }
+      if (val === REAL_PASSWORD){
+        sessionStorage.setItem('unlocked','1');
+        lockScreen.style.transition = 'opacity 0.6s ease';
+        lockScreen.style.opacity = '0';
+        setTimeout(()=>{ lockScreen.style.display='none'; revealPage(); }, 620);
+      } else {
+        pwInput.value = '';
+        lockCard.classList.remove('shake');
+        // trigger reflow to restart animation
+        void lockCard.offsetWidth;
+        lockCard.classList.add('shake');
+        showHint('Incorrect — try again', true);
+      }
+    }
+
+    function showHint(msg, warn=false){
+      pwHint.textContent = msg;
+      pwHint.style.color = warn ? '#ff6b81' : '#9fb1c8';
+      setTimeout(()=>{ pwHint.textContent = '' }, 3000);
+    }
+
+    function revealPage(){
+      pageContent.classList.add('unlocked');
+      pageContent.setAttribute('aria-hidden','false');
+      document.body.style.overflow = 'auto';
+    }
+
+    // ------------------- YOUR PAGE SCRIPTS (heart + audio + gallery) -------------------
+    const playBtn = document.getElementById('playBtn');
+    const progress = document.getElementById('audioProgress');
+    const curTime = document.getElementById('curTime');
+    const durTime = document.getElementById('durTime');
+    const typingArea = document.getElementById('typingArea');
+    const localAudio = document.getElementById('localAudio');
+
+    // gallery modal
+    const MESSAGES = [
+      "Every time I see you my heart skips — you mean everything to me.",
+      "Your smile brightens the whole day. I love being yours.",
+      "I love how you hold me; I never want to let go."
+    ];
+    const modal = document.getElementById('modal');
+    const modalTyping = document.getElementById('modalTyping');
+    const modalTitle = document.getElementById('modalTitle');
+
+    document.querySelectorAll('.tile').forEach(tile=>{
+      tile.addEventListener('click', ()=> {
+        const idx = Number(tile.getAttribute('data-idx')) || 0;
+        openMessage(idx);
+      });
+    });
+
+    function openMessage(i){
+      modalTitle.textContent = `A message for you — ${i+1}`;
+      modalTyping.textContent = '';
+      modal.style.visibility = 'visible';
+      modal.style.opacity = '1';
+      typeModal(MESSAGES[i]);
+      launchConfetti();
+    }
+    function closeModal(){
+      modal.style.opacity = '0';
+      setTimeout(()=>modal.style.visibility='hidden',220);
+    }
+    function copyMessage(){
+      const text = modalTyping.textContent;
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
+      else { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    }
+    function typeModal(text){
+      let i = 0;
+      modalTyping.textContent = '';
+      const t = setInterval(()=> {
+        if (i >= text.length) return clearInterval(t);
+        modalTyping.textContent += text[i++];
+      }, 36);
+    }
+
+    // typing area
+    let MAIN_MESSAGE = "You're so hot and cute. Thank you for being my boyfriend! ❤️".split('');
+    let typingInterval = null;
+    function playType(){
+      if (typingInterval) clearInterval(typingInterval);
+      typingArea.textContent = '';
+      let i=0;
+      typingInterval = setInterval(()=>{
+        if (i >= MAIN_MESSAGE.length){ clearInterval(typingInterval); typingInterval=null; pulseHeart(); return; }
+        typingArea.textContent += MAIN_MESSAGE[i++];
+        if (Math.random() < 0.22) spawnFloatingHeart();
+      }, 70);
+    }
+
+    // floating hearts
+    let heartsEnabled = true;
+    function spawnFloatingHeart(){
+      if (!heartsEnabled) return;
+      const el = document.createElement('div');
+      el.style.position = 'fixed';
+      el.style.left = (20 + Math.random()*60) + '%';
+      el.style.bottom = '-40px';
+      el.style.zIndex = 9999;
+      el.style.fontSize = (12 + Math.random()*28) + 'px';
+      el.textContent = '❤️';
+      el.style.pointerEvents = 'none';
+      el.style.opacity = 0;
+      document.body.appendChild(el);
+      const dur = 2800 + Math.random()*1800;
+      el.animate([
+        { transform: 'translateY(0) scale(0.6)', opacity: 0 },
+        { transform: 'translateY(-130vh) scale(1.1)', opacity: 1 }
+      ], { duration: dur, easing: 'linear' }).onfinish = ()=>el.remove();
+    }
+    function toggleHearts(){ heartsEnabled = !heartsEnabled; }
+
+    // heart pulse
+    const heartSvg = document.querySelector('svg.heart');
+    function pulseHeart(){
+      if (!heartSvg) return;
+      heartSvg.animate([
+        { transform: 'scale(0.92)' },
+        { transform: 'scale(1.06)' },
+        { transform: 'scale(0.92)' }
+      ], { duration: 600, iterations: 2, easing: 'ease-in-out' });
+    }
+    heartSvg?.addEventListener('click', ()=> {
+      MAIN_MESSAGE = "You make me blush. Can't wait to see you later 😘".split('');
+      playType();
+      launchConfetti();
+      if (ytReady && ytPlayer && ytPlayer.getPlayerState() !== YT.PlayerState.PLAYING) toggleYTPlayback();
+      else if (localAudio && localAudio.paused) tryLocalPlay();
+    });
+
+    // confetti
+    function launchConfetti(){
+      for(let i=0;i<18;i++){
+        const c = document.createElement('div');
+        c.style.position='fixed';
+        c.style.zIndex=9999;
+        c.style.left = (30 + Math.random()*40) + '%';
+        c.style.top = (20 + Math.random()*30) + '%';
+        c.style.width = (6+Math.random()*12)+'px';
+        c.style.height = (6+Math.random()*12)+'px';
+        c.style.borderRadius = '2px';
+        c.style.background = ['#ff6b81','#ffd166','#6bf0d6','#b39cff'][Math.floor(Math.random()*4)];
+        document.body.appendChild(c);
+        const dx = (Math.random()-0.5)*900;
+        const dy = 600 + Math.random()*300;
+        c.animate([
+          { transform: 'translate(0,0) rotate(0deg)', opacity:1 },
+          { transform: `translate(${dx}px, ${dy}px) rotate(${Math.random()*720-360}deg)`, opacity:0 }
+        ], { duration: 900 + Math.random()*900, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = ()=>c.remove();
+      }
+    }
+
+    // YouTube player integration
+    const YT_VIDEO_ID = 'IEbKlEOcUFA';
+    let ytPlayer = null;
+    let ytReady = false;
+    let progressInterval = null;
+
+    function onYouTubeIframeAPIReady() {
+      ytPlayer = new YT.Player('ytPlayer', {
+        height: '0', width: '0',
+        videoId: YT_VIDEO_ID,
+        playerVars: { autoplay: 0, controls: 0, rel: 0, modestbranding: 1, origin: window.location.origin },
+        events: {
+          onReady: (e) => { ytReady = true; try { ytPlayer.setVolume(85); } catch(e){}; updateDuration(); },
+          onStateChange: onPlayerStateChange,
+          onError: (e) => { console.warn('YT player error', e); }
+        }
+      });
+    }
+    window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+
+    function onPlayerStateChange(e) {
+      if (!playBtn) return;
+      if (e.data === YT.PlayerState.PLAYING) {
+        playBtn.textContent = 'Pause';
+        playBtn.setAttribute('aria-pressed','true');
+        startProgressTimer();
+      } else if (e.data === YT.PlayerState.PAUSED) {
+        playBtn.textContent = 'Play';
+        playBtn.setAttribute('aria-pressed','false');
+        stopProgressTimer();
+      } else if (e.data === YT.PlayerState.ENDED) {
+        playBtn.textContent = 'Play';
+        playBtn.setAttribute('aria-pressed','false');
+        stopProgressTimer();
+        setProgressValue(0);
+      }
+    }
+
+    function startProgressTimer(){
+      if (progressInterval) clearInterval(progressInterval);
+      progressInterval = setInterval(updateProgress, 400);
+    }
+    function stopProgressTimer(){ if (progressInterval){ clearInterval(progressInterval); progressInterval = null; } }
+
+    function updateProgress(){
+      if (ytReady && ytPlayer && typeof ytPlayer.getDuration === 'function') {
+        const d = ytPlayer.getDuration();
+        const c = ytPlayer.getCurrentTime();
+        if (isFinite(d) && d > 0) {
+          setProgressValue((c / d) * 100);
+          curTime.textContent = formatTime(c);
+          durTime.textContent = formatTime(d);
+        }
+      } else if (localAudio && localAudio.duration) {
+        setProgressValue((localAudio.currentTime / localAudio.duration) * 100);
+        curTime.textContent = formatTime(localAudio.currentTime);
+        durTime.textContent = formatTime(localAudio.duration);
+      }
+    }
+
+    function setProgressValue(v){ progress.value = Math.max(0, Math.min(100, v)); }
+
+    function updateDuration(){
+      if (ytReady && ytPlayer && typeof ytPlayer.getDuration === 'function') {
+        const d = ytPlayer.getDuration();
+        if (isFinite(d) && d > 0) durTime.textContent = formatTime(d);
+      } else if (localAudio && localAudio.duration) {
+        durTime.textContent = formatTime(localAudio.duration);
+      }
+    }
+
+    function formatTime(s){
+      if (!isFinite(s) || s <= 0) return '0:00';
+      const m = Math.floor(s/60);
+      const sec = Math.floor(s%60).toString().padStart(2,'0');
+      return `${m}:${sec}`;
+    }
+
+    async function toggleYTPlayback(){
+      if (ytReady && ytPlayer) {
+        const state = ytPlayer.getPlayerState();
+        if (state === YT.PlayerState.PLAYING) {
+          ytPlayer.pauseVideo();
+        } else {
+          ytPlayer.playVideo();
+        }
+      } else {
+        if (!localAudio) return;
+        if (localAudio.paused) await tryLocalPlay();
+        else { localAudio.pause(); playBtn.textContent = 'Play'; playBtn.setAttribute('aria-pressed','false'); }
+      }
+    }
+
+    async function tryLocalPlay(){
+      try {
+        await localAudio.play();
+        playBtn.textContent = 'Pause';
+        playBtn.setAttribute('aria-pressed','true');
+      } catch (err) {
+        console.warn('Local audio playback failed', err);
+        typingArea.textContent = 'Unable to play audio. Check file or browser permissions.';
+      }
+    }
+
+    playBtn?.addEventListener('click', async () => {
+      if (!typingInterval) playType();
+      launchConfetti();
+      toggleYTPlayback();
+    });
+
+    progress?.addEventListener('click', (e) => {
+      const rect = progress.getBoundingClientRect();
+      const pct = Math.min(Math.max(0, (e.clientX - rect.left) / rect.width), 1);
+      if (ytReady && ytPlayer && typeof ytPlayer.getDuration === 'function' && isFinite(ytPlayer.getDuration())) {
+        ytPlayer.seekTo(ytPlayer.getDuration() * pct, true);
+      } else if (localAudio && localAudio.duration) {
+        localAudio.currentTime = localAudio.duration * pct;
+      }
+      updateProgress();
+    });
+
+    if (localAudio) {
+      localAudio.addEventListener('timeupdate', updateProgress);
+      localAudio.addEventListener('loadedmetadata', updateDuration);
+      localAudio.addEventListener('ended', ()=> { playBtn.textContent='Play'; playBtn.setAttribute('aria-pressed','false'); setProgressValue(0); });
+    }
+
+    document.getElementById('surpriseBtn').addEventListener('click', ()=>{
+      MAIN_MESSAGE = ["Thinking about you makes me smile 😊","I can't wait to hold you"].join(' ').split('');
+      playType();
+      launchConfetti();
+      toggleYTPlayback();
+    });
+
+    // normalize local audio src
+    (function init(){
+      try {
+        if (localAudio) {
+          let s = localAudio.getAttribute('src') || '';
+          s = decodeURIComponent(s).trim().split('/').map(p=>p.trim()).join('/');
+          if (localAudio.getAttribute('src') !== s) localAudio.setAttribute('src', s);
+          localAudio.load();
+        }
+      } catch(e){ console.warn(e) }
+    })();
+
+  </script>
+</body>
+</html>
